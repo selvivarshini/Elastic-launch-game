@@ -451,14 +451,20 @@
   }
 
   function createMarble() {
-    return {
+    const reset = {
       x: state.anchor.x,
       y: state.anchor.y,
       vx: 0,
       vy: 0,
       r: MARBLE_R,
-      launched: false,
       spin: 0,
+      state: 'idle'
+    };
+    return {
+      ...reset,
+      shape: 'circle',
+      reset,
+      launched: false,
       bandBounces: 0,
       lastBandIdx: -1,
       lastBandTime: -1,
@@ -495,15 +501,16 @@
     state.rings = [];
     state.popups = [];
 
-    state.targets = def.targets.map((t) => ({
-      x: t.x,
-      y: t.y,
-      r: t.r,
-      gold: !!t.gold,
-      hit: false,
-      hitAnim: 0,
-      pulse: Math.random() * Math.PI * 2
-    }));
+    state.targets = def.targets.map((t) => {
+      const reset = { x: t.x, y: t.y, r: t.r, gold: !!t.gold, hit: false, state: 'idle' };
+      return {
+        ...reset,
+        shape: 'circle',
+        reset,
+        hitAnim: 0,
+        pulse: Math.random() * Math.PI * 2
+      };
+    });
 
     state.blocks = def.blocks.map((b) => ({
       x: b.x,
@@ -511,27 +518,25 @@
       w: b.w,
       h: b.h,
       angle: b.angle || 0,
-      kind: b.kind || 'walnut'
+      kind: b.kind || 'walnut',
+      shape: 'rect'
     }));
 
     state.bands = def.bands.map((b) => {
       const dx = b.x2 - b.x1;
       const dy = b.y2 - b.y1;
       const len = Math.hypot(dx, dy);
+      const reset = { x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, amp: 0, vel: 0, hitFlash: 0, state: 'idle' };
       return {
-        x1: b.x1,
-        y1: b.y1,
-        x2: b.x2,
-        y2: b.y2,
+        ...reset,
+        shape: 'segment',
+        reset,
         len,
         nx: -dy / len,
         ny: dx / len,
         restitution: b.restitution,
         color: b.color,
-        thick: b.thick || 7,
-        amp: 0,
-        vel: 0,
-        hitFlash: 0
+        thick: b.thick || 7
       };
     });
 
@@ -869,6 +874,7 @@
     band.amp = sign * clamp(impactSpeed * 0.042, 6, 26);
     band.vel = sign * clamp(impactSpeed * 0.65, 90, 420);
     band.hitFlash = 1;
+    band.state = 'completed';
 
     // Register bank multiplier cooldown per band
     if (state.flightTime - marble.lastBandTime > 0.14 || marble.lastBandIdx !== bandIdx) {
@@ -1061,6 +1067,7 @@
       const dist = Math.hypot(dx, dy);
       if (dist < marble.r + t.r) {
         t.hit = true;
+        t.state = 'completed';
         t.hitAnim = 1;
         state.firstHintDone = true;
         state.shotCombo += 1;
@@ -1637,32 +1644,45 @@
   }
 
   function drawTargets() {
+    const previewPts = state.dragging && !state.cancelArmed ? computePreviewPoints(state.pullVec, 24) : [];
     for (const t of state.targets) {
+      if (!t.hit) {
+        const aimed = previewPts.some((p) => Math.hypot(p.x - t.x, p.y - t.y) <= t.r + MARBLE_R);
+        t.state = aimed ? 'selected' : 'idle';
+      }
       if (t.hit && t.hitAnim <= 0.01) {
-        // Subtle quiet ring mark showing cleared bell
+        // Completed state: muted green dashed ring + checkmark
         ctx.save();
-        ctx.strokeStyle = 'rgba(42, 123, 88, 0.28)';
+        ctx.strokeStyle = 'rgba(42, 123, 88, 0.35)';
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.arc(t.x, t.y, t.r * 0.68, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(42, 123, 88, 0.65)';
+        ctx.font = '800 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✓', t.x, t.y + 0.5);
         ctx.restore();
         continue;
       }
 
-      const scale = t.hit ? 1 + (1 - t.hitAnim) * 0.45 : 1 + Math.sin(t.pulse) * 0.035;
+      const scale = t.hit ? 1 + (1 - t.hitAnim) * 0.45 : t.state === 'selected' ? 1.08 : 1 + Math.sin(t.pulse) * 0.035;
       const alpha = t.hit ? t.hitAnim : 1;
       const r = t.r * scale;
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // Ambient resonant halo
-      const haloColor = t.gold ? 'rgba(230, 182, 83, 0.26)' : 'rgba(29, 120, 116, 0.2)';
+      // Ambient resonant halo (brighter when selected by aim preview)
+      const haloColor = t.state === 'selected'
+        ? 'rgba(29, 120, 116, 0.36)'
+        : t.gold ? 'rgba(230, 182, 83, 0.26)' : 'rgba(29, 120, 116, 0.2)';
       ctx.fillStyle = haloColor;
       ctx.beginPath();
-      ctx.arc(t.x, t.y, r + 7 + Math.sin(t.pulse * 1.4) * 2.5, 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, r + (t.state === 'selected' ? 10 : 7) + Math.sin(t.pulse * 1.4) * 2.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Contact shadow
@@ -2122,6 +2142,7 @@
 
     audio.unlock();
     state.dragging = true;
+    if (state.marble) state.marble.state = 'selected';
     state.pointerId = e.pointerId;
     canvas.classList.add('dragging');
     canvas.setPointerCapture(e.pointerId);
@@ -2177,6 +2198,7 @@
       state.marble.vx = vx;
       state.marble.vy = vy;
       state.marble.launched = true;
+      state.marble.state = 'completed';
       state.marble.bandBounces = 0;
       state.shotsLeft -= 1;
       state.currentTrail = [{ x: state.marble.x, y: state.marble.y, bank: false }];
