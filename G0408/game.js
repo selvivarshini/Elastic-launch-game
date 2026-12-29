@@ -2,18 +2,18 @@
   'use strict';
 
   // Logical simulation dimensions (single-screen pegboard)
-  const W = 1120;
-  const H = 680;
-  const BOARD = { x: 24, y: 24, w: 1072, h: 632 };
+  const W = 960;
+  const H = 540;
+  const BOARD = { x: 20, y: 20, w: 920, h: 500 };
 
   // Physics constants (shared between simulation and trajectory preview)
   const FIXED_DT = 1 / 240;
-  const GRAVITY = 760;
+  const GRAVITY = 680;
   const AIR_DRAG = 0.14;
-  const MARBLE_R = 14;
-  const MAX_PULL = 135;
-  const MIN_PULL = 18;
-  const LAUNCH_POWER = 7.0;
+  const MARBLE_R = 13;
+  const MAX_PULL = 115;
+  const MIN_PULL = 16;
+  const LAUNCH_POWER = 6.9;
   const MAX_SPEED = 1180;
   const WALL_RESTITUTION = 0.56;
   const BLOCK_RESTITUTION = 0.58;
@@ -227,23 +227,23 @@
 
   const progress = loadProgress();
 
-  // Handcrafted single-screen levels
+  // Handcrafted single-screen levels (960x540 playfield)
   const LEVELS = [
     {
       name: 'First Twang',
       shots: 4,
-      anchor: { x: 185, y: 425 },
+      anchor: { x: 158, y: 338 },
       targets: [
-        { x: 645, y: 465, r: 22, gold: false },
-        { x: 785, y: 365, r: 22, gold: false },
-        { x: 930, y: 445, r: 24, gold: true }
+        { x: 552, y: 370, r: 20, gold: false },
+        { x: 672, y: 290, r: 20, gold: false },
+        { x: 796, y: 354, r: 22, gold: true }
       ],
       blocks: [
-        { x: 645, y: 545, w: 140, h: 24, angle: 0, kind: 'walnut' },
-        { x: 930, y: 530, w: 120, h: 24, angle: 0, kind: 'walnut' }
+        { x: 552, y: 432, w: 120, h: 20, angle: 0, kind: 'walnut' },
+        { x: 796, y: 420, w: 105, h: 20, angle: 0, kind: 'walnut' }
       ],
       bands: [
-        { x1: 700, y1: 145, x2: 875, y2: 195, restitution: 1.09, color: '#d97b29', thick: 7 }
+        { x1: 600, y1: 115, x2: 750, y2: 155, restitution: 1.09, color: '#d97b29', thick: 7 }
       ],
       glass: [],
       bumpers: [],
@@ -252,48 +252,48 @@
     {
       name: 'Bank Shot',
       shots: 5,
-      anchor: { x: 180, y: 450 },
+      anchor: { x: 154, y: 358 },
       targets: [
-        { x: 760, y: 515, r: 22, gold: false },
-        { x: 865, y: 455, r: 22, gold: false },
-        { x: 965, y: 520, r: 24, gold: true }
+        { x: 650, y: 410, r: 20, gold: false },
+        { x: 742, y: 360, r: 20, gold: false },
+        { x: 826, y: 412, r: 22, gold: true }
       ],
       blocks: [
-        { x: 560, y: 475, w: 30, h: 220, angle: 0, kind: 'walnut' },
-        { x: 760, y: 575, w: 105, h: 20, angle: 0, kind: 'walnut' },
-        { x: 965, y: 575, w: 105, h: 20, angle: 0, kind: 'walnut' }
+        { x: 480, y: 378, w: 26, h: 175, angle: 0, kind: 'walnut' },
+        { x: 650, y: 456, w: 92, h: 18, angle: 0, kind: 'walnut' },
+        { x: 826, y: 456, w: 92, h: 18, angle: 0, kind: 'walnut' }
       ],
       bands: [
-        { x1: 475, y1: 135, x2: 735, y2: 125, restitution: 1.11, color: '#d97b29', thick: 8 },
-        { x1: 995, y1: 175, x2: 1035, y2: 390, restitution: 1.08, color: '#1d7874', thick: 7 }
+        { x1: 406, y1: 108, x2: 630, y2: 100, restitution: 1.11, color: '#d97b29', thick: 7 },
+        { x1: 852, y1: 140, x2: 886, y2: 310, restitution: 1.08, color: '#1d7874', thick: 7 }
       ],
       glass: [],
       bumpers: [
-        { x: 655, y: 315, r: 24 }
+        { x: 562, y: 250, r: 21 }
       ],
       movers: []
     },
     {
       name: 'Twin Strings',
       shots: 5,
-      anchor: { x: 175, y: 430 },
+      anchor: { x: 150, y: 342 },
       targets: [
-        { x: 520, y: 205, r: 21, gold: false },
-        { x: 765, y: 295, r: 21, gold: false },
-        { x: 905, y: 385, r: 21, gold: false },
-        { x: 970, y: 215, r: 24, gold: true }
+        { x: 446, y: 164, r: 19, gold: false },
+        { x: 656, y: 234, r: 19, gold: false },
+        { x: 776, y: 306, r: 19, gold: false },
+        { x: 832, y: 170, r: 22, gold: true }
       ],
       blocks: [
-        { x: 520, y: 365, w: 150, h: 24, angle: 0, kind: 'walnut' },
-        { x: 765, y: 470, w: 28, h: 175, angle: 0, kind: 'walnut' }
+        { x: 446, y: 290, w: 128, h: 20, angle: 0, kind: 'walnut' },
+        { x: 656, y: 374, w: 24, h: 140, angle: 0, kind: 'walnut' }
       ],
       bands: [
-        { x1: 435, y1: 555, x2: 675, y2: 520, restitution: 1.16, color: '#1d7874', thick: 8 },
-        { x1: 685, y1: 115, x2: 915, y2: 125, restitution: 1.1, color: '#d97b29', thick: 7 },
-        { x1: 865, y1: 560, x2: 1035, y2: 455, restitution: 1.14, color: '#c84b31', thick: 8 }
+        { x1: 372, y1: 440, x2: 578, y2: 412, restitution: 1.16, color: '#1d7874', thick: 7 },
+        { x1: 586, y1: 92, x2: 784, y2: 100, restitution: 1.1, color: '#d97b29', thick: 7 },
+        { x1: 742, y1: 444, x2: 886, y2: 360, restitution: 1.14, color: '#c84b31', thick: 7 }
       ],
       glass: [
-        { x: 650, y: 280, w: 14, h: 125, angle: 0 }
+        { x: 556, y: 222, w: 12, h: 100, angle: 0 }
       ],
       bumpers: [],
       movers: []
@@ -301,94 +301,94 @@
     {
       name: 'Glass Bridge',
       shots: 5,
-      anchor: { x: 175, y: 425 },
+      anchor: { x: 150, y: 338 },
       targets: [
-        { x: 615, y: 470, r: 21, gold: false },
-        { x: 775, y: 335, r: 21, gold: false },
-        { x: 945, y: 300, r: 24, gold: true },
-        { x: 925, y: 505, r: 21, gold: false }
+        { x: 526, y: 372, r: 19, gold: false },
+        { x: 664, y: 266, r: 19, gold: false },
+        { x: 810, y: 238, r: 22, gold: true },
+        { x: 792, y: 400, r: 19, gold: false }
       ],
       blocks: [
-        { x: 615, y: 540, w: 110, h: 22, angle: 0, kind: 'walnut' },
-        { x: 775, y: 405, w: 120, h: 22, angle: 0, kind: 'walnut' },
-        { x: 940, y: 375, w: 115, h: 22, angle: 0, kind: 'walnut' },
-        { x: 465, y: 230, w: 140, h: 22, angle: 0.42, kind: 'steel' }
+        { x: 526, y: 428, w: 96, h: 18, angle: 0, kind: 'walnut' },
+        { x: 664, y: 322, w: 104, h: 18, angle: 0, kind: 'walnut' },
+        { x: 806, y: 298, w: 100, h: 18, angle: 0, kind: 'walnut' },
+        { x: 398, y: 182, w: 120, h: 18, angle: 0.42, kind: 'steel' }
       ],
       bands: [
-        { x1: 660, y1: 110, x2: 945, y2: 135, restitution: 1.12, color: '#d97b29', thick: 8 }
+        { x1: 566, y1: 88, x2: 810, y2: 108, restitution: 1.12, color: '#d97b29', thick: 7 }
       ],
       glass: [
-        { x: 525, y: 450, w: 14, h: 155, angle: 0 },
-        { x: 840, y: 265, w: 14, h: 150, angle: 0 },
-        { x: 825, y: 515, w: 14, h: 125, angle: 0 }
+        { x: 450, y: 358, w: 12, h: 124, angle: 0 },
+        { x: 720, y: 210, w: 12, h: 120, angle: 0 },
+        { x: 706, y: 408, w: 12, h: 100, angle: 0 }
       ],
       bumpers: [
-        { x: 705, y: 235, r: 22 }
+        { x: 604, y: 186, r: 20 }
       ],
       movers: []
     },
     {
       name: 'Tension Loom',
       shots: 6,
-      anchor: { x: 170, y: 445 },
+      anchor: { x: 146, y: 354 },
       targets: [
-        { x: 545, y: 175, r: 20, gold: false },
-        { x: 755, y: 195, r: 20, gold: false },
-        { x: 760, y: 500, r: 20, gold: false },
-        { x: 965, y: 335, r: 22, gold: false },
-        { x: 970, y: 170, r: 24, gold: true }
+        { x: 468, y: 140, r: 18, gold: false },
+        { x: 648, y: 155, r: 18, gold: false },
+        { x: 652, y: 398, r: 18, gold: false },
+        { x: 826, y: 266, r: 20, gold: false },
+        { x: 832, y: 136, r: 22, gold: true }
       ],
       blocks: [
-        { x: 755, y: 345, w: 72, h: 72, angle: Math.PI / 4, kind: 'walnut' }
+        { x: 648, y: 274, w: 62, h: 62, angle: Math.PI / 4, kind: 'walnut' }
       ],
       bands: [
-        { x1: 420, y1: 555, x2: 635, y2: 565, restitution: 1.17, color: '#1d7874', thick: 8 },
-        { x1: 520, y1: 315, x2: 645, y2: 260, restitution: 1.13, color: '#d97b29', thick: 7 },
-        { x1: 865, y1: 565, x2: 1045, y2: 455, restitution: 1.18, color: '#c84b31', thick: 8 },
-        { x1: 860, y1: 240, x2: 1020, y2: 265, restitution: 1.09, color: '#1d7874', thick: 6 }
+        { x1: 360, y1: 440, x2: 544, y2: 448, restitution: 1.17, color: '#1d7874', thick: 7 },
+        { x1: 446, y1: 250, x2: 552, y2: 206, restitution: 1.13, color: '#d97b29', thick: 7 },
+        { x1: 742, y1: 448, x2: 896, y2: 362, restitution: 1.18, color: '#c84b31', thick: 7 },
+        { x1: 736, y1: 190, x2: 874, y2: 210, restitution: 1.09, color: '#1d7874', thick: 6 }
       ],
       glass: [
-        { x: 895, y: 155, w: 14, h: 115, angle: 0.2 }
+        { x: 768, y: 124, w: 12, h: 92, angle: 0.2 }
       ],
       bumpers: [
-        { x: 640, y: 440, r: 20 },
-        { x: 870, y: 375, r: 20 }
+        { x: 548, y: 350, r: 18 },
+        { x: 746, y: 298, r: 18 }
       ],
       movers: []
     },
     {
       name: 'Grandmaster Gate',
       shots: 6,
-      anchor: { x: 165, y: 465 },
+      anchor: { x: 142, y: 370 },
       targets: [
-        { x: 525, y: 185, r: 20, gold: false },
-        { x: 720, y: 270, r: 20, gold: false },
-        { x: 830, y: 505, r: 20, gold: false },
-        { x: 965, y: 450, r: 20, gold: false },
-        { x: 965, y: 295, r: 21, gold: false },
-        { x: 985, y: 150, r: 24, gold: true }
+        { x: 450, y: 146, r: 18, gold: false },
+        { x: 618, y: 214, r: 18, gold: false },
+        { x: 712, y: 400, r: 18, gold: false },
+        { x: 826, y: 358, r: 18, gold: false },
+        { x: 826, y: 234, r: 19, gold: false },
+        { x: 844, y: 120, r: 22, gold: true }
       ],
       blocks: [
-        { x: 485, y: 485, w: 28, h: 165, angle: 0, kind: 'walnut' },
-        { x: 695, y: 140, w: 150, h: 20, angle: 0.28, kind: 'steel' },
-        { x: 890, y: 365, w: 22, h: 155, angle: 0, kind: 'walnut' }
+        { x: 416, y: 386, w: 24, h: 132, angle: 0, kind: 'walnut' },
+        { x: 596, y: 112, w: 128, h: 18, angle: 0.28, kind: 'steel' },
+        { x: 762, y: 290, w: 20, h: 124, angle: 0, kind: 'walnut' }
       ],
       bands: [
-        { x1: 350, y1: 580, x2: 590, y2: 595, restitution: 1.18, color: '#1d7874', thick: 8 },
-        { x1: 595, y1: 425, x2: 755, y2: 390, restitution: 1.14, color: '#d97b29', thick: 7 },
-        { x1: 990, y1: 565, x2: 1055, y2: 375, restitution: 1.14, color: '#c84b31', thick: 8 },
-        { x1: 795, y1: 115, x2: 965, y2: 92, restitution: 1.12, color: '#d97b29', thick: 7 }
+        { x1: 300, y1: 460, x2: 506, y2: 472, restitution: 1.18, color: '#1d7874', thick: 7 },
+        { x1: 510, y1: 338, x2: 646, y2: 310, restitution: 1.14, color: '#d97b29', thick: 7 },
+        { x1: 848, y1: 448, x2: 904, y2: 298, restitution: 1.14, color: '#c84b31', thick: 7 },
+        { x1: 682, y1: 92, x2: 826, y2: 74, restitution: 1.12, color: '#d97b29', thick: 7 }
       ],
       glass: [
-        { x: 640, y: 270, w: 14, h: 130, angle: 0 },
-        { x: 910, y: 165, w: 14, h: 120, angle: 0 }
+        { x: 548, y: 214, w: 12, h: 104, angle: 0 },
+        { x: 780, y: 132, w: 12, h: 96, angle: 0 }
       ],
       bumpers: [
-        { x: 565, y: 310, r: 21 },
-        { x: 780, y: 205, r: 19 }
+        { x: 484, y: 246, r: 19 },
+        { x: 668, y: 162, r: 17 }
       ],
       movers: [
-        { cx: 715, cy: 505, w: 110, h: 20, axisX: 0, axisY: 1, range: 68, speed: 1.65, phase: 0 }
+        { cx: 612, cy: 400, w: 96, h: 18, axisX: 0, axisY: 1, range: 54, speed: 1.65, phase: 0 }
       ]
     }
   ];

@@ -226,8 +226,8 @@ body {
 
 .board-frame {
   position: relative;
-  width: min(100%, 1160px, calc((100dvh - 108px) * 1.647));
-  aspect-ratio: 1120 / 680;
+  width: min(100%, 1120px, calc((100dvh - 116px) * 1.7777778));
+  aspect-ratio: 960 / 540;
   border-radius: 18px;
   padding: 6px;
   background: linear-gradient(145deg, var(--walnut-hi), var(--walnut-mid) 45%, var(--walnut-dark));
