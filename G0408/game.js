@@ -274,7 +274,7 @@
         { x: 562, y: 250, r: 21 }
       ],
       movers: [
-        { cx: 562, cy: 345, w: 84, h: 18, axisX: 0, axisY: 1, range: 42, speed: 1.45, phase: 0 }
+        { cx: 562, cy: 345, w: 84, h: 18, axisX: 0, axisY: 1, range: 42, speed: 1.35, phase: 0 }
       ]
     },
     {
