@@ -404,6 +404,7 @@
     totalShots: 4,
     dragging: false,
     pointerId: null,
+    heldKeys: new Set(),
     pullVec: { x: 0, y: 0 }, // vector from anchor to marble
     cancelArmed: false,
     anchor: { x: 185, y: 425 },
@@ -2131,28 +2132,17 @@
     };
   }
 
-  function onPointerDown(e) {
-    if (state.mode !== 'playing') return;
-    if (!state.marble || state.marble.launched || state.shotsLeft <= 0) return;
-
-    const pt = toBoardCoords(e);
-    const dist = Math.hypot(pt.x - state.anchor.x, pt.y - state.anchor.y);
-    // Generous grab radius around the cradle/marble for smooth UX
-    if (dist > 145) return;
-
+  function beginAim() {
+    if (state.mode !== 'playing') return false;
+    if (!state.marble || state.marble.launched || state.shotsLeft <= 0) return false;
     audio.unlock();
     state.dragging = true;
-    if (state.marble) state.marble.state = 'selected';
-    state.pointerId = e.pointerId;
+    state.marble.state = 'selected';
     canvas.classList.add('dragging');
-    canvas.setPointerCapture(e.pointerId);
-    updatePull(pt);
-    e.preventDefault();
+    return true;
   }
 
-  function updatePull(pt) {
-    let dx = pt.x - state.anchor.x;
-    let dy = pt.y - state.anchor.y;
+  function setPullVector(dx, dy) {
     const dist = Math.hypot(dx, dy);
     if (dist > MAX_PULL) {
       const s = MAX_PULL / dist;
@@ -2171,25 +2161,14 @@
     updateHUD();
   }
 
-  function onPointerMove(e) {
-    if (!state.dragging || e.pointerId !== state.pointerId) return;
-    updatePull(toBoardCoords(e));
-    e.preventDefault();
-  }
-
-  function onPointerUp(e) {
-    if (!state.dragging || e.pointerId !== state.pointerId) return;
-    canvas.classList.remove('dragging');
-    if (canvas.hasPointerCapture(e.pointerId)) {
-      canvas.releasePointerCapture(e.pointerId);
-    }
-
+  function releaseLaunch() {
     const pullMag = Math.hypot(state.pullVec.x, state.pullVec.y);
     const canLaunch = !state.cancelArmed && pullMag >= MIN_PULL && state.marble && !state.marble.launched;
 
     state.dragging = false;
     state.pointerId = null;
     state.cancelArmed = false;
+    canvas.classList.remove('dragging');
 
     if (canLaunch) {
       const { vx, vy } = computeLaunchVelocity(state.pullVec);
@@ -2215,10 +2194,58 @@
       };
       audio.playTwang(norm, 130);
       spawnBurst(state.marble.x, state.marble.y, tensionColor(norm), 8, 35, 130, 1.8, 3.6, 160, 0.3);
+    } else if (state.marble && !state.marble.launched) {
+      state.marble.state = 'idle';
     }
 
     state.pullVec = { x: 0, y: 0 };
     updateHUD();
+  }
+
+  function clearHeldInput() {
+    state.heldKeys.clear();
+    if (state.dragging) {
+      state.dragging = false;
+      state.pointerId = null;
+      state.cancelArmed = false;
+      state.pullVec = { x: 0, y: 0 };
+      canvas.classList.remove('dragging');
+      if (state.marble && !state.marble.launched) {
+        state.marble.state = 'idle';
+      }
+      updateHUD();
+    }
+  }
+
+  function onPointerDown(e) {
+    if (state.mode !== 'playing') return;
+    if (!state.marble || state.marble.launched || state.shotsLeft <= 0) return;
+
+    const pt = toBoardCoords(e);
+    const dist = Math.hypot(pt.x - state.anchor.x, pt.y - state.anchor.y);
+    // Generous grab radius around the cradle/marble for smooth UX
+    if (dist > 145) return;
+
+    if (!beginAim()) return;
+    state.pointerId = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    setPullVector(pt.x - state.anchor.x, pt.y - state.anchor.y);
+    e.preventDefault();
+  }
+
+  function onPointerMove(e) {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    const pt = toBoardCoords(e);
+    setPullVector(pt.x - state.anchor.x, pt.y - state.anchor.y);
+    e.preventDefault();
+  }
+
+  function onPointerUp(e) {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    if (canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+    releaseLaunch();
     e.preventDefault();
   }
 
@@ -2278,11 +2305,24 @@
     if (!audio.muted) audio.unlock();
   });
 
+  const AIM_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D']);
+
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'm' || e.key === 'M') {
+    if (AIM_KEYS.has(e.key)) {
+      if (state.mode === 'playing' && state.marble && !state.marble.launched && state.shotsLeft > 0) {
+        e.preventDefault();
+        state.heldKeys.add(e.key);
+        if (!state.dragging) beginAim();
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      clearHeldInput();
+    } else if (e.key === 'm' || e.key === 'M') {
       audio.setMuted(!audio.muted);
       if (!audio.muted) audio.unlock();
     } else if ((e.key === 'r' || e.key === 'R') && state.mode !== 'title') {
+      clearHeldInput();
       loadLevel(state.levelIdx, false);
       setOverlay('playing');
     } else if (e.key === 'Enter' || e.key === ' ') {
@@ -2298,11 +2338,24 @@
       } else if (state.mode === 'victory') {
         e.preventDefault();
         playAgainBtn.click();
+      } else if (state.mode === 'playing' && state.dragging && !state.cancelArmed) {
+        e.preventDefault();
+        state.heldKeys.clear();
+        releaseLaunch();
       } else if (e.key === ' ' && state.marble && state.marble.launched && state.clearDelay < 0) {
         e.preventDefault();
         finishShot();
       }
     }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    state.heldKeys.delete(e.key);
+  });
+
+  window.addEventListener('blur', clearHeldInput);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearHeldInput();
   });
 
   // HiDPI canvas scaling (maintains crisp 1120x680 logical coordinate space)
@@ -2327,6 +2380,22 @@
       state.hitstop = Math.max(0, state.hitstop - rawDt);
       updateVisuals(rawDt * 0.2);
     } else {
+      if (state.mode === 'playing' && state.heldKeys.size > 0 && state.marble && !state.marble.launched) {
+        let kx = 0;
+        let ky = 0;
+        if (state.heldKeys.has('ArrowLeft') || state.heldKeys.has('a') || state.heldKeys.has('A')) kx -= 1;
+        if (state.heldKeys.has('ArrowRight') || state.heldKeys.has('d') || state.heldKeys.has('D')) kx += 1;
+        if (state.heldKeys.has('ArrowUp') || state.heldKeys.has('w') || state.heldKeys.has('W')) ky -= 1;
+        if (state.heldKeys.has('ArrowDown') || state.heldKeys.has('s') || state.heldKeys.has('S')) ky += 1;
+        if (kx !== 0 || ky !== 0) {
+          const len = Math.hypot(kx, ky);
+          const speed = 220;
+          setPullVector(
+            state.pullVec.x + (kx / len) * speed * rawDt,
+            state.pullVec.y + (ky / len) * speed * rawDt
+          );
+        }
+      }
       accumulator += rawDt;
       while (accumulator >= FIXED_DT) {
         stepPhysics(FIXED_DT);
