@@ -183,6 +183,21 @@
         osc.stop(now + 0.9);
       });
     },
+    playWarning() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(145, now + 0.14);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    },
     playStageClear() {
       if (this.muted || !this.ctx) return;
       const now = this.ctx.currentTime;
@@ -1099,7 +1114,7 @@
             marble.vx -= 1.65 * vn * nx;
             marble.vy -= 1.65 * vn * ny;
           }
-          audio.playKnock(0.7);
+          audio.playWarning();
           spawnRing(t.x, t.y, '#c84b31', t.r + 22, 0.3, 3);
           spawnPopup(t.x, t.y - t.r - 12, 'BANK FIRST!', '#c84b31', false);
           continue;
