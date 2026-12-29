@@ -274,7 +274,7 @@
         { x: 562, y: 250, r: 21 }
       ],
       movers: [
-        { cx: 562, y: 345, cy: 345, w: 84, h: 18, axisX: 0, axisY: 1, range: 42, speed: 1.45, phase: 0 }
+        { cx: 562, cy: 345, w: 84, h: 18, axisX: 0, axisY: 1, range: 42, speed: 1.45, phase: 0 }
       ]
     },
     {
@@ -396,6 +396,19 @@
       ]
     }
   ];
+
+  // Separate per-level rule constraints (applied only to specified stage index)
+  const LEVEL_RULES = {
+    1: {
+      id: 'bank-required',
+      requireBandBounceForGold: true,
+      label: 'Bank off a ribbon to ring the gold bell'
+    }
+  };
+
+  function getActiveRule() {
+    return LEVEL_RULES[state.levelIdx] || null;
+  }
 
   // Runtime state
   const state = {
@@ -634,7 +647,8 @@
         ? `In flight · Bank ×${Math.min(3, 1 + state.marble.bandBounces * 0.5).toFixed(1)}`
         : 'In flight';
     } else if (state.mode === 'playing') {
-      statusReadout.textContent = 'Pull elastic band';
+      const rule = getActiveRule();
+      statusReadout.textContent = rule ? rule.label : 'Pull elastic band';
     } else if (state.mode === 'clear') {
       statusReadout.textContent = 'Stage Clear!';
     } else if (state.mode === 'victory') {
@@ -1073,6 +1087,22 @@
       const dy = marble.y - t.y;
       const dist = Math.hypot(dx, dy);
       if (dist < marble.r + t.r) {
+        const rule = getActiveRule();
+        if (rule && rule.requireBandBounceForGold && t.gold && marble.bandBounces < 1) {
+          const nx = dist > 0.001 ? dx / dist : -1;
+          const ny = dist > 0.001 ? dy / dist : 0;
+          marble.x = t.x + nx * (marble.r + t.r + 1);
+          marble.y = t.y + ny * (marble.r + t.r + 1);
+          const vn = marble.vx * nx + marble.vy * ny;
+          if (vn < 0) {
+            marble.vx -= 1.65 * vn * nx;
+            marble.vy -= 1.65 * vn * ny;
+          }
+          audio.playKnock(0.7);
+          spawnRing(t.x, t.y, '#c84b31', t.r + 22, 0.3, 3);
+          spawnPopup(t.x, t.y - t.r - 12, 'BANK FIRST!', '#c84b31', false);
+          continue;
+        }
         t.hit = true;
         t.state = 'completed';
         t.hitAnim = 1;
