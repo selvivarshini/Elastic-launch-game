@@ -20,6 +20,7 @@
   const GLASS_BREAK_SPEED = 175;
   const GROUND_FRICTION = 0.94;
   const STORAGE_KEY = 'loomshot_g0408_v1';
+  const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // DOM References
   const canvas = document.getElementById('gameCanvas');
@@ -1318,8 +1319,8 @@
       if (m.y > BOARD.y + BOARD.h + 4) m.y = BOARD.y - 4;
     }
 
-    // Screen shake decay
-    state.shake = Math.max(0, state.shake - dt * 28);
+    // Screen shake decay (suppressed when reduced motion is preferred)
+    state.shake = REDUCED_MOTION ? 0 : Math.max(0, state.shake - dt * 28);
 
     // Stage clear countdown
     if (state.clearDelay >= 0) {
