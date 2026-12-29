@@ -45,6 +45,7 @@
   const levelTitleEl = document.getElementById('levelTitle');
   const shotPipsEl = document.getElementById('shotPips');
   const targetCountEl = document.getElementById('targetCount');
+  const timeValEl = document.getElementById('timeVal');
   const scoreValEl = document.getElementById('scoreVal');
   const stageSelectRow = document.getElementById('stageSelectRow');
   const statusReadout = document.getElementById('statusReadout');
@@ -420,6 +421,7 @@
     hitstop: 0,
     shake: 0,
     time: 0,
+    elapsedTime: 0,
     firstHintDone: false,
     targets: [],
     blocks: [],
@@ -497,6 +499,7 @@
     state.clearDelay = -1;
     state.hitstop = 0;
     state.shake = 0;
+    state.elapsedTime = 0;
     state.firstHintDone = idx > 0;
     state.particles = [];
     state.rings = [];
@@ -602,6 +605,7 @@
     const def = LEVELS[state.levelIdx];
     levelNumEl.textContent = `${state.levelIdx + 1} / ${LEVELS.length}`;
     levelTitleEl.textContent = def.name;
+    timeValEl.textContent = `${state.elapsedTime.toFixed(1)}s`;
     scoreValEl.textContent = String(state.score);
 
     const remaining = state.targets.filter((t) => !t.hit).length;
@@ -1190,6 +1194,10 @@
 
   function updateVisuals(dt) {
     state.time += dt;
+    if (state.mode === 'playing' && state.clearDelay < 0) {
+      state.elapsedTime += dt;
+      timeValEl.textContent = `${state.elapsedTime.toFixed(1)}s`;
+    }
 
     // Slingshot band damped spring oscillation
     const st = state.slingshotTwang;
