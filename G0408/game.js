@@ -234,16 +234,17 @@
       shots: 4,
       anchor: { x: 158, y: 338 },
       targets: [
-        { x: 552, y: 370, r: 20, gold: false },
-        { x: 672, y: 290, r: 20, gold: false },
-        { x: 796, y: 354, r: 22, gold: true }
+        { x: 460, y: 355, r: 20, gold: false },
+        { x: 668, y: 292, r: 20, gold: false },
+        { x: 796, y: 356, r: 22, gold: true }
       ],
       blocks: [
-        { x: 552, y: 432, w: 120, h: 20, angle: 0, kind: 'walnut' },
+        { x: 460, y: 416, w: 118, h: 20, angle: 0, kind: 'walnut' },
+        { x: 604, y: 418, w: 22, h: 120, angle: 0, kind: 'walnut' },
         { x: 796, y: 420, w: 105, h: 20, angle: 0, kind: 'walnut' }
       ],
       bands: [
-        { x1: 600, y1: 115, x2: 750, y2: 155, restitution: 1.09, color: '#d97b29', thick: 7 }
+        { x1: 585, y1: 118, x2: 745, y2: 156, restitution: 1.09, color: '#d97b29', thick: 7 }
       ],
       glass: [],
       bumpers: [],
@@ -418,6 +419,7 @@
     hitstop: 0,
     shake: 0,
     time: 0,
+    firstHintDone: false,
     targets: [],
     blocks: [],
     bands: [],
@@ -488,6 +490,7 @@
     state.clearDelay = -1;
     state.hitstop = 0;
     state.shake = 0;
+    state.firstHintDone = idx > 0;
     state.particles = [];
     state.rings = [];
     state.popups = [];
@@ -1059,6 +1062,7 @@
       if (dist < marble.r + t.r) {
         t.hit = true;
         t.hitAnim = 1;
+        state.firstHintDone = true;
         state.shotCombo += 1;
 
         const basePts = t.gold ? 250 : 100;
@@ -1350,6 +1354,19 @@
     // Ambient warm sunlit floor shelf stripe
     ctx.fillStyle = 'rgba(90, 61, 42, 0.07)';
     ctx.fillRect(BOARD.x, BOARD.y + BOARD.h - 12, BOARD.w, 12);
+
+    // Subtle low-contrast workshop ruler ticks along top & bottom edges
+    ctx.strokeStyle = 'rgba(90, 61, 42, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = BOARD.x + 40; x < BOARD.x + BOARD.w - 20; x += 40) {
+      const tall = (x - BOARD.x) % 120 === 0 ? 7 : 4;
+      ctx.beginPath();
+      ctx.moveTo(x, BOARD.y);
+      ctx.lineTo(x, BOARD.y + tall);
+      ctx.moveTo(x, BOARD.y + BOARD.h);
+      ctx.lineTo(x, BOARD.y + BOARD.h - tall);
+      ctx.stroke();
+    }
 
     // Floating dust motes
     for (const m of state.motes) {
@@ -1972,6 +1989,41 @@
     ctx.fill();
   }
 
+  function drawFirstHint() {
+    if (state.mode !== 'playing' || state.levelIdx !== 0 || state.firstHintDone) return;
+    const ax = state.anchor.x;
+    const ay = state.anchor.y;
+    const hintText = state.dragging ? 'Aim & release to launch' : 'Pull band back to launch';
+
+    ctx.save();
+    if (!state.dragging) {
+      const sway = Math.sin(state.time * 3.2) * 5;
+      ctx.strokeStyle = 'rgba(29, 120, 116, 0.75)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax - 24, ay + 12);
+      ctx.lineTo(ax - 62 + sway, ay + 34 - sway * 0.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ax - 62 + sway, ay + 34 - sway * 0.4, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(29, 120, 116, 0.85)';
+      ctx.fill();
+    }
+
+    const px = ax + 8;
+    const py = ay - 76;
+    ctx.fillStyle = 'rgba(42, 33, 27, 0.9)';
+    roundRectPath(px - 96, py - 14, 192, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = '#fff9ee';
+    ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hintText, px, py - 0.5);
+    ctx.restore();
+  }
+
   function drawEffects() {
     // Expanding shockwave rings
     for (const r of state.rings) {
@@ -2044,6 +2096,7 @@
     drawSlingshotBackAndFront('back');
     drawMarble();
     drawSlingshotBackAndFront('front');
+    drawFirstHint();
     drawEffects();
 
     ctx.restore();
